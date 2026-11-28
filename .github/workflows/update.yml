@@ -1,0 +1,24 @@
+name: Aggiorna tasso EUR/CHF
+on:
+  schedule:
+    - cron: "*/5 * * * *"   # ogni 5 minuti (GitHub a volte ritarda di qualche minuto)
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: update-rates
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python collector.py update
+      - name: Salva i dati
+        run: |
+          git config user.name "rates-bot"
+          git config user.email "rates-bot@users.noreply.github.com"
+          git add data/
+          git diff --cached --quiet || git commit -m "Aggiorna tasso $(date -u +%FT%TZ)"
+          git push
